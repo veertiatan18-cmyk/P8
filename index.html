@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Padmaja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --bg-color: #050507;
+        --accent-gold: #D4AF37;
+        --text-main: #FAFAFA;
+        --text-muted: rgba(250, 250, 250, 0.7);
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        font-family: 'Montserrat', sans-serif;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        perspective: 1200px;
+    }
+
+    /* HTML5 Canvas for ultra-smooth particles */
+    #canvas-container {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    /* The Premium Card */
+    .card-wrapper {
+        position: relative;
+        z-index: 10;
+        width: 420px;
+        max-width: 90vw;
+        transform-style: preserve-3d;
+        will-change: transform;
+    }
+
+    .card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 28px;
+        padding: 60px 40px;
+        text-align: center;
+        box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Dynamic Mouse Glare */
+    .card-glare {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08), transparent 50%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s ease;
+    }
+
+    .card-content {
+        transform: translateZ(50px);
+        transform-style: preserve-3d;
+    }
+
+    h1 {
+        font-family: 'Cormorant Garamond', serif;
+        font-size: 3rem;
+        font-weight: 600;
+        line-height: 1.1;
+        margin-bottom: 25px;
+        background: linear-gradient(to right, #fff, var(--accent-gold), #fff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-size: 200% auto;
+        animation: shine 5s linear infinite;
+    }
+
+    @keyframes shine {
+        to { background-position: 200% center; }
+    }
+
+    /* Magnetic Gift Button */
+    .magnetic-wrap {
+        display: inline-block;
+        padding: 20px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    
+    .btn-gift {
+        font-size: 3.5rem;
+        transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+        will-change: transform;
+        filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.3));
+    }
+
+    /* Cinematic Image Reveal */
+    .image-reveal-container {
+        width: 280px;
+        height: 350px;
+        margin: 0 auto;
+        border-radius: 20px;
+        overflow: hidden;
+        display: none;
+        position: relative;
+        clip-path: inset(100% 0 0 0);
+        transition: clip-path 1.4s cubic-bezier(0.77, 0, 0.175, 1);
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    #photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.4);
+        transition: transform 1.8s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    /* Staggered Word Reveal */
+    .message {
+        margin-top: 30px;
+        font-size: 1.05rem;
+        line-height: 1.8;
+        color: var(--text-muted);
+        min-height: 100px;
+        font-weight: 300;
+    }
+    
+    .word {
+        opacity: 0;
+        display: inline-block;
+        transform: translateY(15px);
+        transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+</style>
+</head>
+<body>
+
+<canvas id="canvas-container"></canvas>
+
+<main class="card-wrapper" id="cardWrap">
+    <div class="card" id="card">
+        <div class="card-glare" id="glare"></div>
+        <div class="card-content">
+            <h1>Happy Birthday<br><span style="font-style: italic;">Dear Padmaja</span></h1>
+            
+            <div class="magnetic-wrap" id="gift-wrapper" onclick="startSequence()">
+                <div class="btn-gift" id="gift">🎁</div>
+            </div>
+
+            <div class="image-reveal-container" id="image-container">
+                <img id="photo" src="photo.jpg" alt="Padmaja">
+            </div>
+
+            <div class="message" id="message"></div>
+        </div>
+    </div>
+    <audio id="music" loop>
+        <source src="music.mp3" type="audio/mp3">
+    </audio>
+</main>
+
+<script>
+// --- 1. Magnetic Button Physics ---
+const magWrap = document.getElementById('gift-wrapper');
+const giftBtn = document.getElementById('gift');
+
+magWrap.addEventListener('mousemove', (e) => {
+    const rect = magWrap.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    giftBtn.style.transform = `translate(${x * 0.45}px, ${y * 0.45}px) scale(1.15)`;
+});
+
+magWrap.addEventListener('mouseleave', () => {
+    giftBtn.style.transform = `translate(0px, 0px) scale(1)`;
+});
+
+// --- 2. 3D Card Hover & Dynamic Glare ---
+const cardWrap = document.getElementById('cardWrap');
+const card = document.getElementById('card');
+const glare = document.getElementById('glare');
+
+let targetRotateX = 0;
+let targetRotateY = 0;
+let currentRotateX = 0;
+let currentRotateY = 0;
+
+document.addEventListener('mousemove', (e) => {
+    targetRotateY = (window.innerWidth / 2 - e.pageX) / 25;
+    targetRotateX = (window.innerHeight / 2 - e.pageY) / 25;
+    
+    const rect = card.getBoundingClientRect();
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    glare.style.opacity = '1';
+    glare.style.background = `radial-gradient(circle at ${relX}px ${relY}px, rgba(255,255,255,0.12), transparent 60%)`;
+});
+
+// Smooth Lerp for Card Rotation
+function lerpRotation() {
+    currentRotateX += (targetRotateX - currentRotateX) * 0.1;
+    currentRotateY += (targetRotateY - currentRotateY) * 0.1;
+    cardWrap.style.transform = `rotateY(${currentRotateY}deg) rotateX(${-currentRotateX}deg)`;
+    requestAnimationFrame(lerpRotation);
+}
+lerpRotation();
+
+document.addEventListener('mouseleave', () => {
+    targetRotateX = 0;
+    targetRotateY = 0;
+    glare.style.opacity = '0';
+});
+
+// --- 3. Cinematic Sequence ---
+function startSequence() {
+    const music = document.getElementById('music');
+    music.volume = 0.5;
+    music.play().catch(()=>console.log("Audio autoplay restricted"));
+
+    // Gift Disappears
+    magWrap.style.pointerEvents = 'none';
+    giftBtn.style.transform = 'scale(0) rotate(-20deg)';
+    giftBtn.style.opacity = '0';
+    setTimeout(() => magWrap.style.display = 'none', 400);
+
+    // Image Reveal
+    const imgContainer = document.getElementById('image-container');
+    const photo = document.getElementById('photo');
+    imgContainer.style.display = 'block';
+    
+    setTimeout(() => {
+        imgContainer.style.clipPath = 'inset(0 0 0 0)';
+        photo.style.transform = 'scale(1)';
+    }, 100);
+
+    // Staggered Word Reveal
+    const msgText = "Dear Padmaja, wishing you a birthday that's just as gorgeous as you are. May your smile always outshine the stars.💖";
+    const msgDiv = document.getElementById('message');
+    
+    const words = msgText.split(' ');
+    words.forEach((word, index) => {
+        const span = document.createElement('span');
+        span.className = 'word';
+        span.innerHTML = word + '&nbsp;';
+        msgDiv.appendChild(span);
+        
+        setTimeout(() => {
+            span.style.opacity = '1';
+            span.style.transform = 'translateY(0)';
+        }, 1200 + (index * 100));
+    });
+    
+    triggerGoldDust();
+}
+
+// --- 4. High-Performance Canvas Particle Engine ---
+const canvas = document.getElementById('canvas-container');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Particle {
+    constructor(x, y, isBurst = false) {
+        this.x = x || Math.random() * canvas.width;
+        this.y = y || Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedX = Math.random() * 1.5 - 0.75;
+        this.speedY = Math.random() * 1.5 - 0.75;
+        this.life = isBurst ? Math.random() * 80 + 40 : Infinity;
+        this.alpha = Math.random() * 0.4 + 0.1;
+    }
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        
+        if (this.life !== Infinity) {
+            this.life--;
+            this.alpha -= 0.008;
+            this.y -= 0.5;
+        } else {
+            if(this.x > canvas.width) this.x = 0;
+            if(this.x < 0) this.x = canvas.width;
+            if(this.y > canvas.height) this.y = 0;
+            if(this.y < 0) this.y = canvas.height;
+        }
+    }
+    draw() {
+        ctx.fillStyle = `rgba(212, 175, 55, ${this.alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+// Initialize ambient background
+for(let i=0; i<120; i++) particles.push(new Particle());
+
+function animateCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for(let i = 0; i < particles.length; i++){
+        particles[i].update();
+        particles[i].draw();
+        if(particles[i].alpha <= 0) {
+            particles.splice(i, 1);
+            i--;
+        }
+    }
+    requestAnimationFrame(animateCanvas);
+}
+animateCanvas();
+
+function triggerGoldDust() {
+    for(let i=0; i<100; i++) {
+        particles.push(new Particle(canvas.width/2, canvas.height/2 + 50, true));
+    }
+}
+</script>
+</body>
+</html>
